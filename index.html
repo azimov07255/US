@@ -22,7 +22,7 @@ small{display:block;font-size:11px;opacity:.65;text-align:right}
 </style></head><body>
 <div id="login" hidden><h2>Ikkimiz</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Parol"><button id="in">Kirish</button><p id="err"></p></div>
 <div id="chat" hidden><div id="st"></div><div id="list"></div>
-<div id="bar"><button id="att" aria-label="Rasm yoki video">📎</button><textarea id="tx" rows="1" placeholder="Xabar"></textarea><button id="rec" aria-label="Ovozli xabar">🎤</button><button id="send">Yubor</button></div>
+<div id="bar"><button id="att" aria-label="Rasm yoki video">📎</button><textarea id="tx" rows="1" placeholder="Xabar"></textarea><button id="rec" aria-label="Ovozli xabar">🎤</button><button id="sms" hidden>SMS</button><button id="send">Yubor</button></div>
 <input id="file" type="file" accept="image/*,video/*" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -117,7 +117,14 @@ $('rec').onclick=async()=>{
     rec.start();$('rec').textContent='⏹';
   }catch{status('Mikrofonga ruxsat bering.')}
 };
-addEventListener('online',()=>sync());addEventListener('offline',()=>status());
+const net=()=>$('sms').hidden=navigator.onLine;net();
+$('sms').onclick=()=>{
+  const t=$('tx').value.trim();if(!t)return status('Avval xabar yozing.');
+  let n=localStorage.getItem('tel');
+  if(!n){n=(prompt('Suhbatdosh raqami (+998...)')||'').replace(/[^+\d]/g,'');if(!n)return;localStorage.setItem('tel',n)}
+  location.href='sms:'+n+'&body='+encodeURIComponent(t);
+};
+addEventListener('online',()=>{net();sync()});addEventListener('offline',()=>{net();status()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 const q=indexedDB.open('chat',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');
 q.onsuccess=async()=>{
