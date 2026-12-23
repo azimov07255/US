@@ -20,10 +20,29 @@ button{background:var(--me);color:#fff}
 small{display:block;font-size:11px;opacity:.65;text-align:right}
 #bar{display:flex;gap:6px;align-items:flex-end}textarea{flex:1;min-width:0;resize:none}
 .day{align-self:center;font-size:12px;opacity:.7}.q{font-size:13px;opacity:.7;border-left:3px solid;padding-left:6px}#menu{display:flex;gap:6px;flex-wrap:wrap}#ctx{font-size:13px}
+
+:root{--bg:#f6f1e9;--card:#fffdf9;--ink:#1e1b33;--me:#3b3486;--a:#c2415b;--gold:#c9973f}
+@media(prefers-color-scheme:dark){:root{--bg:#100e22;--card:#1e1b39;--ink:#efeaff;--me:#4d44a8;--a:#d9546e}}
+body{font-family:ui-rounded,-apple-system,sans-serif;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23c9973f' stroke-opacity='.13'%3E%3Cpath d='M22 22h20v20H22zM32 18l14 14-14 14-14-14z'/%3E%3C/svg%3E")}
+#chat{max-width:720px;margin:auto}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:22px;background:var(--card);box-shadow:0 4px 18px #0002;font-weight:700;font-size:18px}
+header i{width:22px;height:22px;border-radius:50%;background:var(--a)}header i+i{background:var(--gold);margin-left:-18px;opacity:.85}
+#st:empty{display:none}#list{padding:4px 2px;gap:5px}
+.m{border-radius:20px 20px 20px 6px;padding:9px 14px;box-shadow:0 2px 8px #0000001f;cursor:pointer;flex-shrink:0}
+.m.me{border-radius:20px 20px 6px 20px;background:linear-gradient(135deg,var(--me),var(--a))}
+.day{background:var(--card);padding:3px 14px;border-radius:99px;margin:8px 0;opacity:.85;border:1px solid var(--gold);flex-shrink:0}
+button{border-radius:99px;background:linear-gradient(135deg,var(--me),var(--a));font-weight:600;flex-shrink:0}
+button:active{transform:scale(.93)}
+#att,#rec,#send,#sms{min-width:44px;height:44px;padding:0 12px}
+#att,#rec{background:var(--card);box-shadow:0 2px 8px #0002}
+textarea{border-radius:22px;height:44px;box-shadow:0 2px 8px #0002}
+input,textarea{outline-color:var(--gold)}
+#login{max-width:360px;margin:auto;text-align:center}#login h2{font-size:34px}
+#menu{justify-content:center}#ctx{background:var(--card);border-left:3px solid var(--gold);border-radius:10px;padding:8px 12px}
 </style></head><body>
 <div id="login" hidden><h2>Ikkimiz</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Parol"><button id="in">Kirish</button><p id="err"></p></div>
-<div id="chat" hidden><div id="st"></div><button id="bell">🔔 Bildirishnomani yoqish</button><div id="list"></div>
-<div id="menu" hidden></div><div id="ctx" hidden></div><div id="bar"><button id="att" aria-label="Rasm yoki video">📎</button><textarea id="tx" rows="1" placeholder="Xabar"></textarea><button id="rec" aria-label="Ovozli xabar">🎤</button><button id="sms" hidden>SMS</button><button id="send">Yubor</button></div>
+<div id="chat" hidden><header><i></i><i></i>Ikkimiz</header><div id="st"></div><button id="bell">🔔 Bildirishnomani yoqish</button><div id="list"></div>
+<div id="menu" hidden></div><div id="ctx" hidden></div><div id="bar"><button id="att" aria-label="Rasm yoki video">📎</button><textarea id="tx" rows="1" placeholder="Xabar"></textarea><button id="rec" aria-label="Ovozli xabar">🎤</button><button id="sms" hidden>SMS</button><button id="send" aria-label="Yuborish">➤</button></div>
 <input id="file" type="file" accept="image/*,video/*" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
