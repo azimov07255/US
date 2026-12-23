@@ -19,10 +19,11 @@ button{background:var(--me);color:#fff}
 .m img,.m video{display:block;max-width:100%;max-height:320px;border-radius:8px}.m audio{max-width:100%}
 small{display:block;font-size:11px;opacity:.65;text-align:right}
 #bar{display:flex;gap:6px;align-items:flex-end}textarea{flex:1;min-width:0;resize:none}
+.day{align-self:center;font-size:12px;opacity:.7}.q{font-size:13px;opacity:.7;border-left:3px solid;padding-left:6px}#menu{display:flex;gap:6px;flex-wrap:wrap}#ctx{font-size:13px}
 </style></head><body>
 <div id="login" hidden><h2>Ikkimiz</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Parol"><button id="in">Kirish</button><p id="err"></p></div>
-<div id="chat" hidden><div id="st"></div><div id="list"></div>
-<div id="bar"><button id="att" aria-label="Rasm yoki video">📎</button><textarea id="tx" rows="1" placeholder="Xabar"></textarea><button id="rec" aria-label="Ovozli xabar">🎤</button><button id="sms" hidden>SMS</button><button id="send">Yubor</button></div>
+<div id="chat" hidden><div id="st"></div><button id="bell">🔔 Bildirishnomani yoqish</button><div id="list"></div>
+<div id="menu" hidden></div><div id="ctx" hidden></div><div id="bar"><button id="att" aria-label="Rasm yoki video">📎</button><textarea id="tx" rows="1" placeholder="Xabar"></textarea><button id="rec" aria-label="Ovozli xabar">🎤</button><button id="sms" hidden>SMS</button><button id="send">Yubor</button></div>
 <input id="file" type="file" accept="image/*,video/*" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -41,21 +42,55 @@ async function media(m){
   if(!b){const r=await sb.storage.from('chat-media').download(m.body);if(r.error)throw r.error;b=r.data;await set(m.body,b)}
   return urls[m.body]=URL.createObjectURL(b);
 }
-const nodes=new Map();
+const nodes=new Map();let reply=null,edit=null,ch,typed=0,tt;
+const short=m=>!m?'Xabar':m.deleted?'O‘chirilgan':m.kind==='text'?m.body.slice(0,60):'📎 Fayl';
 function render(){
   const L=$('list'),bottom=L.scrollHeight-L.scrollTop-L.clientHeight<80||!nodes.size;
   const all=[...msgs,...out.filter(o=>!msgs.some(m=>m.id===o.id))].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  const els=[];let day='';
   for(const m of all){
+    const t=new Date(m.created_at),k=t.toLocaleDateString('ru-RU');
+    if(k!==day){day=k;const h=document.createElement('div');h.className='day';h.textContent=k===new Date().toLocaleDateString('ru-RU')?'Bugun':k;els.push(h)}
     let d=nodes.get(m.id);
-    if(!d){
-      d=document.createElement('div');d.className='m'+(m.sender===me?' me':'');
-      const c=document.createElement('div');d.append(c,document.createElement('small'));nodes.set(m.id,d);
-      if(m.kind==='text')c.textContent=m.body;else load(c,m);
+    const v=m.deleted?'x':m.kind==='text'?m.body:'f';
+    if(!d||d.dataset.v!==v){
+      d=document.createElement('div');d.dataset.v=v;d.className='m'+(m.sender===me?' me':'');nodes.set(m.id,d);
+      const q=document.createElement('div'),c=document.createElement('div');q.className='q';d.append(q,c,document.createElement('small'));
+      if(m.deleted)c.textContent='🚫 Xabar o‘chirildi';else if(m.kind==='text')c.textContent=m.body;else load(c,m);
     }
-    d.lastChild.textContent=new Date(m.created_at).toLocaleTimeString('uz',{hour:'2-digit',minute:'2-digit'})+(out.some(o=>o.id===m.id)?' · kutilmoqda':'');
-    L.append(d);
+    d.firstChild.textContent=m.reply_to?short(all.find(x=>x.id===m.reply_to)):'';
+    d.onclick=e=>{if(!['AUDIO','VIDEO'].includes(e.target.tagName))menu(m)};
+    const wait=out.some(o=>o.id===m.id);
+    d.lastChild.textContent=(m.edited_at?'o‘zgartirildi · ':'')+t.toLocaleTimeString('uz',{hour:'2-digit',minute:'2-digit'})+(m.sender!==me?'':wait?' 🕓':m.read_at?' ✓✓':' ✓');
+    els.push(d);
   }
+  L.replaceChildren(...els);
   if(bottom)L.scrollTop=L.scrollHeight;
+}
+function done(){reply=edit=null;$('ctx').hidden=$('menu').hidden=true}
+function ctx(t){$('ctx').textContent=t+'  ✕';$('ctx').hidden=false;$('tx').focus()}
+function menu(m){
+  done();if(m.deleted||out.some(o=>o.id===m.id))return;
+  const M=$('menu');M.replaceChildren();M.hidden=false;
+  const btn=(n,f)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{M.hidden=true;f()};M.append(b)};
+  btn('Javob',()=>{reply=m.id;ctx('Javob: '+short(m))});
+  if(m.kind==='text')btn('Nusxa',()=>navigator.clipboard.writeText(m.body));
+  if(m.sender===me){
+    if(m.kind==='text')btn('O‘zgartirish',()=>{edit=m.id;$('tx').value=m.body;ctx('Tahrirlash')});
+    btn('O‘chirish',async()=>{if(!confirm('Ikkalangizdan ham o‘chirilsinmi?'))return;
+      if(await change(m.id,{deleted:true,body:''})&&m.kind!=='text')sb.storage.from('chat-media').remove([m.body])});
+  }
+  btn('✕',()=>{});
+}
+async function change(id,v){
+  const r=await sb.from('chat_messages').update(v).eq('id',id).select();
+  if(r.error||!r.data.length){status('Bajarilmadi. Internetni tekshiring.');return false}
+  await add(r.data);return true;
+}
+function markRead(){
+  if(document.hidden||!navigator.onLine)return;
+  const ids=msgs.filter(m=>m.sender!==me&&!m.read_at).map(m=>m.id);
+  if(ids.length)sb.from('chat_messages').update({read_at:new Date().toISOString()}).in('id',ids).then(()=>{});
 }
 async function load(c,m){
   try{
@@ -65,7 +100,7 @@ async function load(c,m){
 }
 async function add(list){
   const map=new Map(msgs.map(m=>[m.id,m]));list.forEach(m=>map.set(m.id,m));
-  msgs=[...map.values()];render();await set('msgs',msgs);
+  msgs=[...map.values()];render();markRead();await set('msgs',msgs);
 }
 async function flush(){
   if(busy||!navigator.onLine)return;busy=true;
@@ -74,7 +109,7 @@ async function flush(){
       const {blob,...m}=out[0];
       if(blob){const r=await sb.storage.from('chat-media').upload(m.body,blob,{contentType:blob.type});if(r.error&&!/exist|duplicate/i.test(r.error.message))throw r.error}
       const r=await sb.from('chat_messages').upsert(m,{ignoreDuplicates:true});if(r.error)throw r.error;
-      await add([m]);out.shift();await set('out',out);render();
+      await add([m]);sb.functions.invoke('chat-push').catch(()=>{});out.shift();await set('out',out);render();
     }
     status();
   }catch(e){status('Yuborilmadi: '+e.message)}
@@ -92,12 +127,14 @@ async function push(kind,body,blob){
     if(blob.size>20e6)return alert('Fayl 20 MB dan katta.');
     body=id+'.'+(blob.type.split('/')[1]||'bin').split(';')[0];await set(body,blob);
   }
-  out.push({id,sender:me,kind,body,blob,created_at:new Date().toISOString()});
-  await set('out',out);render();flush();
+  out.push({id,reply_to:reply,sender:me,kind,body,blob,created_at:new Date().toISOString()});
+  done();await set('out',out);render();flush();
 }
 function open(){
   $('login').hidden=true;$('chat').hidden=false;render();$('list').scrollTop=1e9;
-  if(!live)live=sb.channel('c').on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},p=>add([p.new])).subscribe(s=>{if(s==='SUBSCRIBED')sync()});
+  if(!live){ch=sb.channel('c');live=ch.on('postgres_changes',{event:'*',schema:'public',table:'chat_messages'},p=>{if(p.new.id)add([p.new])})
+    .on('broadcast',{event:'typing'},()=>{status('yozmoqda…');clearTimeout(tt);tt=setTimeout(()=>status(),2000)})
+    .subscribe(s=>{if(s==='SUBSCRIBED')sync()})}
   sync();
 }
 $('in').onclick=async()=>{
@@ -105,7 +142,19 @@ $('in').onclick=async()=>{
   if(r.error)return $('err').textContent='Kirib bo‘lmadi: '+r.error.message;
   me=r.data.user.id;localStorage.setItem('me',me);open();
 };
-$('send').onclick=()=>{const t=$('tx').value.trim();if(t){$('tx').value='';push('text',t)}};
+$('send').onclick=()=>{const t=$('tx').value.trim();if(!t)return;$('tx').value='';if(edit){change(edit,{body:t,edited_at:new Date().toISOString()});done()}else push('text',t)};
+$('ctx').onclick=()=>{if(edit)$('tx').value='';done()};
+$('tx').oninput=()=>{if(ch&&Date.now()-typed>1500){typed=Date.now();ch.send({type:'broadcast',event:'typing'})}};
+$('bell').hidden=!('PushManager' in window)||Notification.permission==='granted';
+$('bell').onclick=async()=>{
+  try{
+    if(await Notification.requestPermission()!=='granted')return;
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:VAPID_PUBLIC});
+    const r=await sb.from('chat_push').upsert({user_id:me,sub:sub.toJSON()});if(r.error)throw r.error;
+    $('bell').hidden=true;
+  }catch(e){status('Bildirishnoma yoqilmadi: '+e.message)}
+};
 $('att').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(f)push(f.type.startsWith('video')?'video':'image','',f);e.target.value=''};
 $('rec').onclick=async()=>{
